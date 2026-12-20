@@ -1,6 +1,6 @@
 #include <iostream>
 #include <pybind11/pybind11.h>
-#include <Eigen/core>
+#include <Eigen/Core>
 #include <pybind11/stl.h>
 #include <vector>
 #include <list>
@@ -31,9 +31,9 @@ auto testVector(std::vector<Eigen::Vector3d>& vec)
 	return vec;
 }
 
-auto testPtr(std::vector<PybindStruct*>& vec)
+auto testPtr(std::vector<std::shared_ptr<PybindStruct>> vec)
 {
-	if (!vec.empty())
+	if (!vec.empty() && vec[0])
 		vec[0]->version = 10;
 	return vec;
 }
@@ -42,7 +42,7 @@ auto testPtr(std::vector<PybindStruct*>& vec)
 PYBIND11_MODULE(example_Py, m) {
 	m.doc() = "python example";
 	m.def("addPy", &addPy, "int + int, return int");
-	py::class_<PybindStruct>(m, "PyStruct")
+	py::class_<PybindStruct, std::shared_ptr<PybindStruct>>(m, "PyStruct")
 		.def(py::init<>())
 		.def(py::init<int>())
 		.def_readwrite("version", &PybindStruct::version)

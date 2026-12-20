@@ -1,0 +1,253 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "cacheVariables": {
+        "BUILD_TESTING": true,
+        "SLAM_LYJ_BUILD_LEGACY": false,
+        "SLAM_LYJ_ENABLE_CUDA": false,
+        "SLAM_LYJ_USE_CUDA_PROJECTOR": false,
+        "SLAM_LYJ_USE_CHOLMOD": false,
+        "SLAM_LYJ_USE_MANUAL_EPIPOLAR_FACTOR": false,
+        "SLAM_LYJ_USE_MANUAL_REPROJECTION_FACTOR": false,
+        "SLAM_LYJ_COMMON_FROM_SOURCE": true,
+        "SLAM_LYJ_IMAGEPROCESS_FROM_SOURCE": true,
+        "SLAM_LYJ_OPTIMIZE_FROM_SOURCE": true,
+        "SLAM_LYJ_SRC_FROM_SOURCE": true,
+        "SLAM_LYJ_PATHPLAN_FROM_SOURCE": true,
+        "SLAM_LYJ_QT_FROM_SOURCE": true,
+        "SLAM_LYJ_BUILD_VIEWER": true,
+        "SLAM_LYJ_BUILD_PYTHON": false,
+        "SLAM_LYJ_BUILD_PYTHON_RUNNER": false
+      }
+    },
+    {
+      "name": "cpu-options",
+      "hidden": true,
+      "cacheVariables": {
+        "SLAM_LYJ_BUILD_UI": false,
+        "SLAM_LYJ_WITH_SIFTGPU": false,
+        "SLAM_LYJ_USE_EXTERNAL_POSELIB": false,
+        "SLAM_LYJ_USE_MKL_PARDISO": false,
+        "SLAM_LYJ_ENABLE_VULKAN": false,
+        "SLAM_LYJ_USE_VULKAN_PROJECTOR": false,
+        "SLAM_LYJ_WITH_VULKAN_ORB_MATCHER": false,
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": false,
+        "LGVK_BUILD_PACKAGES": false
+      }
+    },
+    {
+      "name": "python-options",
+      "hidden": true,
+      "cacheVariables": {
+        "SLAM_LYJ_BUILD_VIEWER": false,
+        "SLAM_LYJ_BUILD_PYTHON": true,
+        "SLAM_LYJ_BUILD_PYTHON_RUNNER": true
+      }
+    },
+    {
+      "name": "windows",
+      "hidden": true,
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "inherits": "base"
+    },
+    {
+      "name": "models",
+      "displayName": "单独从源码构建四个 Vulkan 模型",
+      "binaryDir": "${sourceDir}/build/models",
+      "installDir": "${sourceDir}/build/sdk-models",
+      "cacheVariables": {
+        "SLAM_LYJ_BUILD_MODELS_ONLY": true,
+        "BUILD_TESTING": true,
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "models-android",
+      "displayName": "Android ARM64 模型动态库",
+      "inherits": "models",
+      "generator": "Ninja",
+      "toolchainFile": "$env{ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake",
+      "binaryDir": "${sourceDir}/build/models-android",
+      "installDir": "${sourceDir}/build/sdk-models-android",
+      "cacheVariables": {
+        "BUILD_TESTING": false,
+        "ANDROID_ABI": "arm64-v8a",
+        "ANDROID_PLATFORM": "android-24",
+        "ANDROID_STL": "c++_shared",
+        "ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES": true
+      }
+    },
+    {
+      "name": "models-ios",
+      "displayName": "iOS ARM64 模型 Framework",
+      "inherits": "models",
+      "generator": "Xcode",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "binaryDir": "${sourceDir}/build/models-ios",
+      "installDir": "${sourceDir}/build/sdk-models-ios",
+      "cacheVariables": {
+        "BUILD_TESTING": false,
+        "CMAKE_SYSTEM_NAME": "iOS",
+        "CMAKE_OSX_SYSROOT": "iphoneos",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "15.0",
+        "CMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED": "NO"
+      }
+    },
+    {
+      "name": "cpu",
+      "displayName": "CPU 源码构建",
+      "inherits": [
+        "cpu-options",
+        "windows"
+      ],
+      "binaryDir": "${sourceDir}/build/dll",
+      "installDir": "${sourceDir}/build/sdk"
+    },
+    {
+      "name": "full",
+      "displayName": "源码构建 Qt、Vulkan、深度学习模型和 MKL",
+      "inherits": "windows",
+      "binaryDir": "${sourceDir}/build/dllfull",
+      "installDir": "${sourceDir}/build/sdk-full",
+      "cacheVariables": {
+        "SLAM_LYJ_BUILD_UI": true,
+        "SLAM_LYJ_WITH_SIFTGPU": true,
+        "SLAM_LYJ_USE_EXTERNAL_POSELIB": true,
+        "SLAM_LYJ_USE_MKL_PARDISO": true,
+        "SLAM_LYJ_ENABLE_VULKAN": true,
+        "SLAM_LYJ_USE_VULKAN_PROJECTOR": true,
+        "SLAM_LYJ_WITH_VULKAN_ORB_MATCHER": true,
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true,
+        "LGVK_BUILD_PACKAGES": true,
+        "SLAM_LYJ_VULKAN_FROM_SOURCE": true
+      }
+    },
+    {
+      "name": "prebuilt",
+      "displayName": "复用 full 安装的 SLAM 模块，源码编译模型",
+      "inherits": "full",
+      "binaryDir": "${sourceDir}/build/sdk-check",
+      "installDir": "${sourceDir}/build/sdk-check/install",
+      "cacheVariables": {
+        "SLAM_LYJ_PREBUILT_DIR": "${sourceDir}/build/sdk-full",
+        "SLAM_LYJ_COMMON_FROM_SOURCE": false,
+        "SLAM_LYJ_IMAGEPROCESS_FROM_SOURCE": false,
+        "SLAM_LYJ_OPTIMIZE_FROM_SOURCE": false,
+        "SLAM_LYJ_SRC_FROM_SOURCE": false,
+        "SLAM_LYJ_PATHPLAN_FROM_SOURCE": false,
+        "SLAM_LYJ_QT_FROM_SOURCE": false,
+        "SLAM_LYJ_VULKAN_FROM_SOURCE": false
+      }
+    },
+    {
+      "name": "studio",
+      "displayName": "复用 CPU 模块，单独编译 Qt 界面",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/mixed",
+      "installDir": "${sourceDir}/build/mixed/install",
+      "cacheVariables": {
+        "SLAM_LYJ_PREBUILT_DIR": "${sourceDir}/build/sdk",
+        "SLAM_LYJ_BUILD_UI": true,
+        "SLAM_LYJ_COMMON_FROM_SOURCE": false,
+        "SLAM_LYJ_IMAGEPROCESS_FROM_SOURCE": false,
+        "SLAM_LYJ_OPTIMIZE_FROM_SOURCE": false,
+        "SLAM_LYJ_SRC_FROM_SOURCE": false,
+        "SLAM_LYJ_PATHPLAN_FROM_SOURCE": false,
+        "SLAM_LYJ_QT_FROM_SOURCE": true
+      }
+    },
+    {
+      "name": "python",
+      "displayName": "Windows CPU + Python",
+      "inherits": [
+        "python-options",
+        "cpu"
+      ],
+      "binaryDir": "${sourceDir}/build/python",
+      "installDir": "${sourceDir}/build/sdk-python"
+    },
+    {
+      "name": "unix",
+      "displayName": "Linux / macOS CPU",
+      "inherits": [
+        "cpu-options",
+        "base"
+      ],
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/unix",
+      "installDir": "${sourceDir}/build/sdk-unix",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SLAM_LYJ_BUILD_VIEWER": false
+      },
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "unix-python",
+      "displayName": "Linux / macOS CPU + Python",
+      "inherits": [
+        "python-options",
+        "unix"
+      ],
+      "binaryDir": "${sourceDir}/build/unix-python",
+      "installDir": "${sourceDir}/build/sdk-unix-python"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "cpu",
+      "configurePreset": "cpu",
+      "configuration": "Release",
+      "jobs": 2
+    },
+    { "name": "models", "inherits": "cpu", "configurePreset": "models" },
+    { "name": "models-android", "inherits": "cpu", "configurePreset": "models-android" },
+    { "name": "models-ios", "inherits": "cpu", "configurePreset": "models-ios" },
+    { "name": "full", "inherits": "cpu", "configurePreset": "full" },
+    { "name": "prebuilt", "inherits": "cpu", "configurePreset": "prebuilt" },
+    { "name": "studio", "inherits": "cpu", "configurePreset": "studio" },
+    { "name": "python", "inherits": "cpu", "configurePreset": "python" },
+    { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
+    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }
+  ],
+  "testPresets": [
+    {
+      "name": "cpu",
+      "configurePreset": "cpu",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    { "name": "models", "inherits": "cpu", "configurePreset": "models" },
+    { "name": "full", "inherits": "cpu", "configurePreset": "full" },
+    { "name": "prebuilt", "inherits": "cpu", "configurePreset": "prebuilt" },
+    { "name": "studio", "inherits": "cpu", "configurePreset": "studio" },
+    { "name": "python", "inherits": "cpu", "configurePreset": "python" },
+    { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
+    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }
+  ]
+}

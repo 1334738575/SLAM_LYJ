@@ -1,82 +1,36 @@
-
-cmake_minimum_required(VERSION 3.20)
-project(PY_LYJ)
-
-
-#pybind11
-find_package(pybind11 REQUIRED)
-if(${pybind11_FOUND})
-    find_package(Python REQUIRED COMPONENTS Interpreter Development)
-    if(${Python_FOUND})
-        message(STATUS "find python: ${Python_EXECUTABLE}")
-        message(STATUS "find python: ${Python_INCLUDE_DIRS}")
-        message(STATUS "find python: ${Python_LIBRARIES}")
-        message(STATUS "find python: ${Python_VERSION}")
-    else()
-        message(FATAL_ERROR "find python fail")
+function(slam_python_module name)
+    pybind11_add_module(${name} MODULE NO_EXTRAS ${ARGN})
+    add_dependencies(${name} slam_runtime)
+    set_target_properties(${name} PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    if(MSVC)
+        target_compile_options(${name} PRIVATE /bigobj)
     endif()
+endfunction()
 
-    macro(GenLibPy LIBNAME)
-        set(PyName ${LIBNAME}_Py)
-        add_library(${PyName} SHARED ${PyName}.cpp)
-        set_target_properties(${PyName} PROPERTIES SUFFIX ".pyd")
-        target_include_directories(${PyName}
-            PRIVATE ${pybind11_INCLUDE_DIR}
-            PRIVATE ${Python_INCLUDE_DIRS}
-        )
-        # pybind11_add_module()
-        if(TARGET ${LIBNAME})
-            target_link_libraries(${PyName}
-                PRIVATE ${Python_LIBRARIES}
-                PUBLIC ${LIBNAME}
-            )
-        else()
-            target_link_libraries(${PyName}
-                PRIVATE ${Python_LIBRARIES}
-            )
-        endif()
+slam_python_module(SLAM_LYJ_Py SLAM_LYJ_Py.cpp Pipeline.cpp)
+target_link_libraries(SLAM_LYJ_Py PRIVATE SLAM_LYJ_src)
+if(SLAM_LYJ_ENABLE_VULKAN OR SLAM_LYJ_WITH_VULKAN_ALIKED)
+    target_compile_definitions(SLAM_LYJ_Py PRIVATE SLAM_LYJ_PY_VULKAN)
+endif()
+install(TARGETS SLAM_LYJ_Py LIBRARY DESTINATION bin RUNTIME DESTINATION bin)
 
-        # set dll, lib and exe output path
-        if(DEFINED LIBRARY_LYJ_OUTPUT_PATH)
-            set_target_properties(${PyName} PROPERTIES
-            LIBRARY_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-            ARCHIVE_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-            RUNTIME_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-            )
-        endif()
-    endmacro(GenLibPy)
-
-    GenLibPy(example)
-    GenLibPy(SLAM_LYJ)
-    GenLibPy(QT_LYJ)
-    
-    # add_library(${PROJECT_NAME} SHARED examplePy.cpp)
-    # set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".pyd")
-    # target_include_directories(${PROJECT_NAME}
-    #     PRIVATE ${pybind11_INCLUDE_DIR}
-    #     PRIVATE ${Python_INCLUDE_DIRS}
-    # )
-    # # pybind11_add_module()
-    # target_link_libraries(${PROJECT_NAME}
-    #     PRIVATE ${Python_LIBRARIES}
-    #     PUBLIC SLAM_LYJ
-    #     PUBLIC QT_LYJ
-    # )
-    # # set dll, lib and exe output path
-    # if(DEFINED LIBRARY_LYJ_OUTPUT_PATH)
-    #     set_target_properties(${PROJECT_NAME} PROPERTIES
-    #     LIBRARY_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-    #     ARCHIVE_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-    #     RUNTIME_OUTPUT_DIRECTORY ${LIBRARY_LYJ_OUTPUT_PATH}
-    #     )
-    # endif()
-
-
-    # # generate pyi using command
-    # add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    # COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PROJECT_NAME}> ${CMAKE_CURRENT_SOURCE_DIR}
-    # COMMENT "copy pyd"
-    # # COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/generatePyi.py #path error, not use
-    # # COMMENT "generate pyi"
-    # )
+if(SLAM_LYJ_BUILD_UI)
+    slam_python_module(QT_LYJ_Py QT_LYJ_Py.cpp)
+    target_link_libraries(QT_LYJ_Py PRIVATE QT_LYJ)
+    install(TARGETS QT_LYJ_Py LIBRARY DESTINATION bin RUNTIME DESTINATION bin)
+    if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME python_studio COMMAND "${Python_EXECUTABLE}" -c
+            "import QT_LYJ_Py as qt; raise SystemExit(qt.run_studio(['--self-test']))")
+        set_tests_properties(python_studio PROPERTIES
+            WORKING_DIRECTORY "$<TARGET_FILE_DIR:QT_LYJ_Py>" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+endif()
+if(BUILD_TESTING)
+    slam_python_module(example_Py example_Py.cpp)
+    target_link_libraries(example_Py PRIVATE Eigen3::Eigen)
+    if(NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME python_api COMMAND "${Python_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/example/test_api.py" "$<TARGET_FILE_DIR:SLAM_LYJ_Py>")
+    endif()
 endif()

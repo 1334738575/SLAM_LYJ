@@ -1,38 +1,28 @@
-import sys
-import os
+"""Run the reconstruction extension from the configured Python environment."""
+import argparse
+from pathlib import Path
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.abspath(os.path.join(current_dir, '..'))
-sys.path.insert(0, parent_dir)
-
-import build.example.Release.example_Py as exPy
-import build.example.Release.SLAM_LYJ_Py as SLAMPy
-import build.example.Release.QT_LYJ_Py as QTPy
-
-def testExample():
-    print("add:", exPy.addPy(1,2))
-    testStruct = exPy.PyStruct(9)
-    print("struct:", testStruct.version)
-    testStruct.version = 99
-    print("struct:", testStruct.print())
-    vec3d = exPy.Vector3d(1, 1, 1)
-    print("vector3d:", vec3d.__repr__())
-    print("vector3d x:", vec3d.x())
-    vv3d = []
-    vv3d.append(vec3d)
-    vv3d2 = exPy.testVector(vv3d)
-    print("testVector:", vv3d2[0].__repr__())
-    vv = [exPy.PyStruct(0), exPy.PyStruct(1)]
-    vv2 = exPy.testPtr(vv)
-    print("vvPtr:", vv2[0].version)
+import SLAM_LYJ_Py as slam
 
 
-def testSLAM():
-    print(SLAMPy.SLAM_LYJ_VERSION())
-    SLAMPy.SLAM_LYJ_VULKAN()
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=Path("tmp"))
+    parser.add_argument("--max-images", type=int, default=0)
+    parser.add_argument("--no-mesh", action="store_true")
+    parser.add_argument("--sequence-only", action="store_true")
+    parser.add_argument("--extract-features-only", action="store_true")
+    args = parser.parse_args()
+    options = slam.ReconstructionOptions()
+    options.dataset_dir = str(args.dataset)
+    options.output_dir = str(args.output_dir)
+    options.max_images = args.max_images
+    options.use_mesh = not args.no_mesh
+    options.sequence_only = args.sequence_only
+    options.extract_features_only = args.extract_features_only
+    slam.run_reconstruction(options)
 
-def testQT():
-    QTPy.testQT()
 
-if __name__ == '__main__':
-    testExample()
+if __name__ == "__main__":
+    main()

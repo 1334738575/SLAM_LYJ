@@ -1,54 +1,28 @@
-
-cmake_minimum_required(VERSION 3.20)
-
+cmake_minimum_required(VERSION 3.21)
 project(RunPythonInVenv LANGUAGES CXX)
+if(PROJECT_IS_TOP_LEVEL)
+    include(CTest)
+endif()
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-set(PYBIND11_FINDPYTHON ON)
+if(NOT TARGET pybind11::embed)
+    include("${CMAKE_CURRENT_LIST_DIR}/../cmake/packagePath.txt")
+    set(SLAM_LYJ_BUILD_PYTHON_RUNNER ON)
+    include("${CMAKE_CURRENT_LIST_DIR}/../cmake/Python.cmake")
+endif()
+add_executable(run_python_in_venv py3DGS.cpp)
+target_compile_features(run_python_in_venv PRIVATE cxx_std_17)
+target_link_libraries(run_python_in_venv PRIVATE pybind11::embed)
+install(TARGETS run_python_in_venv RUNTIME DESTINATION bin)
 
-# set(PYTHON_ENV_ROOT "E:/anaconda3" CACHE PATH "Path to the target Python virtual/conda environment")
-# set(PYTHON_ENV_ROOT "F:/AnacondaFile/envs/testEnv" CACHE PATH "Path to the target Python virtual/conda environment")
-set(PYTHON_ENV_ROOT "F:/AnacondaFile/envs/surfel_splatting" CACHE PATH "Path to the target Python virtual/conda environment" FORCE)
-
-if(PYTHON_ENV_ROOT)
-    file(TO_CMAKE_PATH "${PYTHON_ENV_ROOT}" PYTHON_ENV_ROOT)
-
-    set(Python3_ROOT_DIR "${PYTHON_ENV_ROOT}" CACHE PATH "" FORCE)
-
+if(BUILD_TESTING AND NOT CMAKE_CROSSCOMPILING)
+    execute_process(COMMAND "${Python_EXECUTABLE}" -c "import sys; print(sys.prefix)"
+        OUTPUT_VARIABLE _python_prefix OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    add_test(NAME python_runner COMMAND run_python_in_venv "${_python_prefix}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/sample_module.py" join_args slam lyj)
+    set_tests_properties(python_runner PROPERTIES PASS_REGULAR_EXPRESSION "slam,lyj")
     if(WIN32)
-        if(EXISTS "${PYTHON_ENV_ROOT}/python.exe")
-            set(Python3_EXECUTABLE "${PYTHON_ENV_ROOT}/python.exe" CACHE FILEPATH "" FORCE)
-        elseif(EXISTS "${PYTHON_ENV_ROOT}/Scripts/python.exe")
-            set(Python3_EXECUTABLE "${PYTHON_ENV_ROOT}/Scripts/python.exe" CACHE FILEPATH "" FORCE)
-        endif()
-    endif()
-
-    if(EXISTS "${PYTHON_ENV_ROOT}/Lib/site-packages/pybind11/share/cmake/pybind11")
-        set(pybind11_DIR
-            "${PYTHON_ENV_ROOT}/Lib/site-packages/pybind11/share/cmake/pybind11"
-            CACHE PATH "" FORCE
-        )
+        string(REPLACE ";" "\\;" _system_path "$ENV{PATH}")
+        set_tests_properties(python_runner PROPERTIES
+            ENVIRONMENT "PATH=$<TARGET_FILE_DIR:Python::Python>\\;${_system_path}")
     endif()
 endif()
-
-find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
-set(pybind11_DIR "D:/SLAM_LYJ/dependencies/pybind11/install/share/cmake/pybind11")
-find_package(pybind11 CONFIG REQUIRED)
-
-add_executable(run_python_in_venv
-    py3DGS.cpp
-)
-
-target_link_libraries(run_python_in_venv
-    PRIVATE
-        pybind11::embed
-)
-
-
-if(MSVC)
-    set_target_properties(run_python_in_venv PROPERTIES VS_DEBUGGER_ENVIRONMENT "PATH=${PYTHON_ENV_ROOT}")
-endif()
-
-
