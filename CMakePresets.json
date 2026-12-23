@@ -123,6 +123,16 @@
       "installDir": "${sourceDir}/build/sdk"
     },
     {
+      "name": "cpu-ai",
+      "displayName": "CPU + ALIKED Vulkan AI 特征提取与匹配",
+      "inherits": "cpu",
+      "binaryDir": "${sourceDir}/build/dll-ai",
+      "installDir": "${sourceDir}/build/sdk-ai",
+      "cacheVariables": {
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true
+      }
+    },
+    {
       "name": "full",
       "displayName": "源码构建 Qt、Vulkan、深度学习模型和 MKL",
       "inherits": "windows",
@@ -173,6 +183,17 @@
         "SLAM_LYJ_SRC_FROM_SOURCE": false,
         "SLAM_LYJ_PATHPLAN_FROM_SOURCE": false,
         "SLAM_LYJ_QT_FROM_SOURCE": true
+      }
+    },
+    {
+      "name": "studio-ai",
+      "displayName": "复用 CPU AI 模块，单独编译 Qt 界面",
+      "inherits": "studio",
+      "binaryDir": "${sourceDir}/build/mixed-ai",
+      "installDir": "${sourceDir}/build/mixed-ai/install",
+      "cacheVariables": {
+        "SLAM_LYJ_PREBUILT_DIR": "${sourceDir}/build/sdk-ai",
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true
       }
     },
     {
@@ -229,6 +250,8 @@
     { "name": "full", "inherits": "cpu", "configurePreset": "full" },
     { "name": "prebuilt", "inherits": "cpu", "configurePreset": "prebuilt" },
     { "name": "studio", "inherits": "cpu", "configurePreset": "studio" },
+    { "name": "cpu-ai", "inherits": "cpu", "configurePreset": "cpu-ai" },
+    { "name": "studio-ai", "inherits": "cpu", "configurePreset": "studio-ai" },
     { "name": "python", "inherits": "cpu", "configurePreset": "python" },
     { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
     { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }
@@ -246,6 +269,8 @@
     { "name": "full", "inherits": "cpu", "configurePreset": "full" },
     { "name": "prebuilt", "inherits": "cpu", "configurePreset": "prebuilt" },
     { "name": "studio", "inherits": "cpu", "configurePreset": "studio" },
+    { "name": "cpu-ai", "inherits": "cpu", "configurePreset": "cpu-ai" },
+    { "name": "studio-ai", "inherits": "cpu", "configurePreset": "studio-ai" },
     { "name": "python", "inherits": "cpu", "configurePreset": "python" },
     { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
     { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }

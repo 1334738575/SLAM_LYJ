@@ -19,10 +19,12 @@
 | 预设 | 用途 | 构建目录 | 需要先安装的 SDK |
 | --- | --- | --- | --- |
 | `cpu` | CPU 源码构建 | `build/dll` | 无 |
+| `cpu-ai` | CPU 源码构建并启用 ALIKED Vulkan 特征提取与引导匹配 | `build/dll-ai` | Vulkan SDK（含 `glslc`） |
 | `python` | CPU、Python 扩展和嵌入式解释器 | `build/python` | 无 |
 | `full` | 源码构建各模块，启用 Qt、Vulkan、四个模型、SiftGPU、PoseLib 和 MKL | `build/dllfull` | 无 |
 | `prebuilt` | 复用完整加速版的 SLAM 模块，源码构建四个模型 | `build/sdk-check` | `full` 生成的 `build/sdk-full` |
 | `studio` | 复用 CPU 版的五个模块，单独编译 Qt 模块 | `build/mixed` | `cpu` 生成的 `build/sdk` |
+| `studio-ai` | 复用 CPU AI 版的模块，单独编译带 ALIKED 选项的 Qt 模块 | `build/mixed-ai` | Vulkan SDK、`cpu-ai` 生成的 `build/sdk-ai` |
 
 在仓库根目录运行以下命令构建 CPU 版，并将 SDK 安装到 `build/sdk`。
 
@@ -109,6 +111,17 @@ ctest --preset prebuilt
 | AlikedVulkan | ALIKED T16、N16 特征提取与匹配 | aliked.cpp |
 
 `LGVK_BUILD_PACKAGES=ON` 构建四个库。`SLAM_LYJ_WITH_VULKAN_ALIKED=ON` 使单目流水线支持 `--feature aliked-t16` 和 `--feature aliked-n16`，并编译位姿引导匹配所需的 `xguided.comp`。如果只需要 ALIKED，可以同时设置 `LGVK_BUILD_PACKAGES=OFF`。两项都关闭时，CPU 构建可省去 Vulkan SDK。SuperPoint、LightGlue 和 XFeat 可通过各自的 C 接口调用。
+
+启用 ALIKED 构建后，FastSFM Studio 的“特征后端”会额外列出 `ALIKED T16 (Vulkan)` 和 `ALIKED N16 (Vulkan)`，并在“特征与匹配”中提供每帧最大点数和位姿引导匹配开关。`cpu-ai` 与 `studio-ai` 预设分别用于构建带 ALIKED 的 CPU 模块和复用它编译 Qt 界面：
+
+```powershell
+cmake --preset cpu-ai
+cmake --build --preset cpu-ai
+cmake --install build/dll-ai --config Release
+cmake --preset studio-ai
+cmake --build --preset studio-ai --target fastsfm_ui
+.\build\mixed-ai\bin\Release\fastsfm_ui.exe
+```
 
 在 Windows、Linux 或 macOS 上单独编译模型只需要 CMake、C++17 编译器、Vulkan SDK 和线程库。根目录的 `models` 预设开启 `SLAM_LYJ_BUILD_MODELS_ONLY`，测试使用内存生成的图像或特征。运行测试需要可用的 Vulkan 计算设备。
 
