@@ -129,7 +129,11 @@
       "binaryDir": "${sourceDir}/build/dll-ai",
       "installDir": "${sourceDir}/build/sdk-ai",
       "cacheVariables": {
-        "SLAM_LYJ_WITH_VULKAN_ALIKED": true
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true,
+        "SLAM_LYJ_USE_VULKAN_PROJECTOR": true,
+        "SLAM_LYJ_VULKAN_GLFW_INCLUDE_DIR": "${sourceDir}/dependencies/Glfw/include",
+        "SLAM_LYJ_VULKAN_GLM_INCLUDE_DIR": "${sourceDir}/dependencies/Glm099/glm",
+        "SLAM_LYJ_VULKAN_GLFW_LIBRARY": "${sourceDir}/dependencies/Glfw/Lib/glfw3.lib"
       }
     },
     {
@@ -193,7 +197,11 @@
       "installDir": "${sourceDir}/build/mixed-ai/install",
       "cacheVariables": {
         "SLAM_LYJ_PREBUILT_DIR": "${sourceDir}/build/sdk-ai",
-        "SLAM_LYJ_WITH_VULKAN_ALIKED": true
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true,
+        "SLAM_LYJ_USE_VULKAN_PROJECTOR": true,
+        "SLAM_LYJ_VULKAN_GLFW_INCLUDE_DIR": "${sourceDir}/dependencies/Glfw/include",
+        "SLAM_LYJ_VULKAN_GLM_INCLUDE_DIR": "${sourceDir}/dependencies/Glm099/glm",
+        "SLAM_LYJ_VULKAN_GLFW_LIBRARY": "${sourceDir}/dependencies/Glfw/Lib/glfw3.lib"
       }
     },
     {
