@@ -216,7 +216,7 @@
     },
     {
       "name": "unix",
-      "displayName": "Linux / macOS CPU",
+      "displayName": "Linux CPU",
       "inherits": [
         "cpu-options",
         "base"
@@ -229,20 +229,54 @@
         "SLAM_LYJ_BUILD_VIEWER": false
       },
       "condition": {
-        "type": "notEquals",
+        "type": "equals",
         "lhs": "${hostSystemName}",
-        "rhs": "Windows"
+        "rhs": "Linux"
       }
     },
     {
       "name": "unix-python",
-      "displayName": "Linux / macOS CPU + Python",
+      "displayName": "Linux CPU + Python",
       "inherits": [
         "python-options",
         "unix"
       ],
       "binaryDir": "${sourceDir}/build/unix-python",
       "installDir": "${sourceDir}/build/sdk-unix-python"
+    },
+    {
+      "name": "macos",
+      "displayName": "macOS Vulkan + Qt Studio",
+      "inherits": "base",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/macos",
+      "installDir": "${sourceDir}/build/sdk-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "SLAM_LYJ_BUILD_UI": true,
+        "SLAM_LYJ_BUILD_VIEWER": true,
+        "SLAM_LYJ_ENABLE_VULKAN": true,
+        "SLAM_LYJ_USE_VULKAN_PROJECTOR": true,
+        "SLAM_LYJ_WITH_VULKAN_ORB_MATCHER": true,
+        "SLAM_LYJ_WITH_VULKAN_ALIKED": true,
+        "LGVK_BUILD_PACKAGES": true,
+        "SLAM_LYJ_VULKAN_FROM_SOURCE": true
+      },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
+    },
+    {
+      "name": "macos-python",
+      "displayName": "macOS Vulkan + Python",
+      "inherits": [
+        "python-options",
+        "macos"
+      ],
+      "binaryDir": "${sourceDir}/build/macos-python",
+      "installDir": "${sourceDir}/build/sdk-macos-python"
     }
   ],
   "buildPresets": [
@@ -262,7 +296,9 @@
     { "name": "studio-ai", "inherits": "cpu", "configurePreset": "studio-ai" },
     { "name": "python", "inherits": "cpu", "configurePreset": "python" },
     { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
-    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }
+    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" },
+    { "name": "macos", "inherits": "cpu", "configurePreset": "macos" },
+    { "name": "macos-python", "inherits": "cpu", "configurePreset": "macos-python" }
   ],
   "testPresets": [
     {
@@ -281,6 +317,8 @@
     { "name": "studio-ai", "inherits": "cpu", "configurePreset": "studio-ai" },
     { "name": "python", "inherits": "cpu", "configurePreset": "python" },
     { "name": "unix", "inherits": "cpu", "configurePreset": "unix" },
-    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" }
+    { "name": "unix-python", "inherits": "cpu", "configurePreset": "unix-python" },
+    { "name": "macos", "inherits": "cpu", "configurePreset": "macos" },
+    { "name": "macos-python", "inherits": "cpu", "configurePreset": "macos-python" }
   ]
 }

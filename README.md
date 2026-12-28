@@ -25,6 +25,7 @@
 | `prebuilt` | 复用完整加速版的 SLAM 模块，源码构建四个模型 | `build/sdk-check` | `full` 生成的 `build/sdk-full` |
 | `studio` | 复用 CPU 版的五个模块，单独编译 Qt 模块 | `build/mixed` | `cpu` 生成的 `build/sdk` |
 | `studio-ai` | 复用 CPU AI 版的模块，单独编译带 ALIKED 选项的 Qt 模块 | `build/mixed-ai` | Vulkan SDK、`cpu-ai` 生成的 `build/sdk-ai` |
+| `macos` | macOS 必需 Vulkan，启用 Qt Studio、投影器、ORB 匹配和四个模型 | `build/macos` | Homebrew 的 Vulkan/MoltenVK 与 Qt 5 |
 
 在仓库根目录运行以下命令构建 CPU 版，并将 SDK 安装到 `build/sdk`。
 
@@ -79,7 +80,7 @@ cmake --build --preset studio --target fastsfm_ui
 | SLAM_LYJ_USE_EXTERNAL_POSELIB | 已安装的 PoseLib |
 | SLAM_LYJ_USE_MKL_PARDISO | oneMKL。使用 NuGet 包时可用 SLAM_LYJ_OPENMP_RUNTIME 指定 Intel OpenMP 的 libiomp5md.dll |
 | SLAM_LYJ_USE_CHOLMOD | SuiteSparse CHOLMOD，与 MKL 二选一 |
-| SLAM_LYJ_USE_VULKAN_PROJECTOR、SLAM_LYJ_WITH_VULKAN_ORB_MATCHER | Vulkan SDK、GLFW 和 GLM |
+| SLAM_LYJ_USE_VULKAN_PROJECTOR、SLAM_LYJ_WITH_VULKAN_ORB_MATCHER | Vulkan SDK（macOS 为 MoltenVK）、GLFW 和 GLM；macOS 上必需 |
 | SLAM_LYJ_WITH_VULKAN_ALIKED | Vulkan SDK 和 glslc |
 | SLAM_LYJ_ENABLE_CUDA | CUDA Toolkit 和 SLAM_LYJ_CUDA |
 | SLAM_LYJ_BUILD_UI | Qt 5 或 Qt 6，生成 fastsfm_ui |
@@ -123,7 +124,7 @@ cmake --build --preset studio-ai --target fastsfm_ui
 .\build\mixed-ai\bin\Release\fastsfm_ui.exe
 ```
 
-在 Windows、Linux 或 macOS 上单独编译模型只需要 CMake、C++17 编译器、Vulkan SDK 和线程库。根目录的 `models` 预设开启 `SLAM_LYJ_BUILD_MODELS_ONLY`，测试使用内存生成的图像或特征。运行测试需要可用的 Vulkan 计算设备。
+在 Windows 或 Linux 上单独编译模型需要 CMake、C++17 编译器、Vulkan SDK（含 `glslc` 或 `glslangValidator`）和线程库；macOS 上由 Homebrew 的 `molten-vk`、`vulkan-headers`、`vulkan-loader` 和 `glslang` 提供对应组件。根目录的 `models` 预设开启 `SLAM_LYJ_BUILD_MODELS_ONLY`，测试使用内存生成的图像或特征。运行测试需要可用的 Vulkan 计算设备。
 
 ```sh
 cmake --preset models
@@ -175,7 +176,7 @@ cmake --install build/models-ios --config Release
 
 ## Linux 和 macOS
 
-CPU 版使用 C++17、CMake 3.21 及以上、Make、Eigen3、OpenCV 4 和 libjpeg-turbo。Debian 或 Ubuntu 可安装 `build-essential cmake libeigen3-dev libopencv-dev libturbojpeg0-dev`。macOS 使用 Xcode 命令行工具和 Homebrew 中的 `cmake eigen opencv jpeg-turbo`。依赖安装在自定义前缀时，设置 `CMAKE_PREFIX_PATH` 或修改 `cmake/packagePath.txt`。
+Linux CPU 版使用 C++17、CMake 3.21 及以上、Make、Eigen3、OpenCV 4 和 libjpeg-turbo。Debian 或 Ubuntu 可安装 `build-essential cmake libeigen3-dev libopencv-dev libturbojpeg0-dev`。依赖安装在自定义前缀时，设置 `CMAKE_PREFIX_PATH` 或修改 `cmake/packagePath.txt`。
 
 ```sh
 cmake --preset unix
@@ -185,7 +186,33 @@ cmake --install build/unix
 ./build/sdk-unix/bin/sparse_reconstruction --help
 ```
 
-`unix` 和 `unix-python` 默认关闭可视化。设置 `SLAM_LYJ_BUILD_VIEWER=ON` 可启用 OpenCV highgui 匹配查看器。启用 `SLAM_LYJ_BUILD_UI` 会同时构建查看器和 Qt Studio。Linux 使用 `$ORIGIN`，macOS 使用 `@loader_path` 查找同一安装前缀中的动态库。移动安装目录时保留 `bin` 和 `lib` 的相对位置。系统仍需提供相应的第三方运行库。
+macOS 使用 Xcode 命令行工具，必需 Vulkan（通过 Homebrew 的 MoltenVK 运行），无法关闭 `SLAM_LYJ_ENABLE_VULKAN` 或 Studio 的 Vulkan 投影器。先安装依赖，`qt@5` 属于 keg-only 软件包，`cmake/packagePath.txt` 会自动定位 `/opt/homebrew/opt/qt@5` 或 `/usr/local/opt/qt@5`，不需要额外设置 `CMAKE_PREFIX_PATH`。
+
+```sh
+brew install cmake molten-vk vulkan-headers vulkan-loader vulkan-tools \
+  glslang shaderc glfw glm glew qt@5 eigen opencv jpeg-turbo
+```
+
+`macos` 预设启用全部 Vulkan 后端（网格投影、ORB 匹配、ALIKED、四个模型动态库）和 Qt Studio。`SLAM_LYJ_VULKAN_FROM_SOURCE=ON` 从子模块编译 `Vulkan_LYJ`，运行时由 `libvulkan` 加载 MoltenVK ICD。
+
+```sh
+cmake --preset macos
+cmake --build --preset macos
+ctest --preset macos
+cmake --install build/macos
+./build/macos/bin/fastsfm_ui
+```
+
+在 macOS 上单独构建模型库可继续使用 `models` 预设，测试同样通过 MoltenVK 运行 Vulkan 计算。
+
+```sh
+cmake --preset models
+cmake --build --preset models
+ctest --preset models
+cmake --install build/models
+```
+
+`unix` 和 `unix-python` 默认关闭可视化。设置 `SLAM_LYJ_BUILD_VIEWER=ON` 可启用 OpenCV highgui 匹配查看器。启用 `SLAM_LYJ_BUILD_UI` 会同时构建查看器和 Qt Studio。Linux 使用 `$ORIGIN`，macOS 使用 `@loader_path` 查找同一安装前缀中的动态库；macOS 安装产物还会把 `dependencies` 中的 OpenCV 与 libjpeg 目录加入 RPATH。移动安装目录时保留 `bin` 和 `lib` 的相对位置；Homebrew 提供的 Qt、MoltenVK/Vulkan、GLFW 和 GLM 仍需在系统中可用。
 
 ## Python
 
