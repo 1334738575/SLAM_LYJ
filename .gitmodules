@@ -28,3 +28,7 @@
 [submodule "TextureFusion_LYJ"]
 	path = TextureFusion_LYJ
 	url = https://github.com/1334738575/TextureFusion_LYJ.git
+
+[submodule "SLAM_LYJ_FUSION"]
+	path = SLAM_LYJ_FUSION
+	url = https://github.com/1334738575/SLAM_LYJ_FUSION.git
